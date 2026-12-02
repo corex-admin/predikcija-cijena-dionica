@@ -44,7 +44,7 @@ python app.py                                # zadnji korak, pokretanje Flask ba
 ```bash
 python -m pytest -q
 ```
-Testovi koriste iskljucivo sinteticke podatke koji dokazuju da funkcije rade, nisu stvarni.
+Testovi koriste iskljucivo umjetne podatke koji dokazuju da funkcije rade, nisu stvarni.
 
 **Struktura**
 
