@@ -58,7 +58,7 @@ Predikcija_cijena_dionica/
 ├── market_ml/                               # osobni modul: features, evaluacija, konfiguracija
 ├── templates/index.html                     # korisnicko sucelje UX/UI
 ├── static/style.css                         # css za korisnicko sucelje
-├── tests/test_project.py                   # automatske provjere s umjetnim podacima
+├── tests/test_project.py                    # automatske provjere s umjetnim podacima
 ├── requirements.txt                         # python instalacijski paketi potrebni za projekt
 ├── data/                                    # generira se: CSV (nije na GitHubu)
 ├── models/                                  # generira se: joblib (nije na GitHubu)
