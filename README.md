@@ -42,7 +42,7 @@ python app.py                                # zadnji korak, pokretanje Flask ba
 **Provjera bez stvarnih financijskih podataka**
 
 ```bash
-python -m pytest -q
+python -m pytest -v
 ```
 Testovi koriste iskljucivo sinteticke podatke koji dokazuju da funkcije rade, nisu stvarni.
 
