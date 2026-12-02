@@ -1,9 +1,314 @@
 <!DOCTYPE html>
-<html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Predikcija cijena dionica: edukacijski projekt analize burzovnih signala BUY, KEEP i SELL">
+    <title>Predikcija cijena dionica | ML analiza</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 <body>
+    <header class="site-header">
+        <div class="container header-content">
+            <a class="brand" href="/" aria-label="Predikcija cijena dionica - početna stranica">
+                <span class="brand-mark" aria-hidden="true">↗</span>
+                <span>Predikcija <strong>cijena dionica</strong></span>
+            </a>
+            <span class="header-note">Završni projekt | AI centar Lipik</span>
+        </div>
+    </header>
 
-<h1>Predikcija cijena dionica </h1>
+    <nav class="site-nav" aria-label="Glavna navigacija">
+        <div class="container nav-links">
+            <a href="#pocetna">Početna</a>
+            {% if result %}
+            <a href="#rezultati">Rezultati</a>
+            <a href="#linearni-trend">Linearni trend</a>
+            <a href="#grafovi">Grafovi</a>
+            <a href="#evaluacija">Evaluacija</a>
+            {% endif %}
+            <a href="#napomena">O projektu</a>
+        </div>
+    </nav>
 
+    <main class="container">
+
+        <section class="intro" id="pocetna" aria-labelledby="page-title">
+            <p class="eyebrow">ZAVRŠNI PROJEKT / STROJNO UČENJE</p>
+            <h1 id="page-title">Predikcija cijena dionica</h1>
+            <p class="intro-text">
+                Projekt analizira povijesne cijene i prikazuje procijenjeni signal
+                <strong>BUY</strong>, <strong>KEEP</strong> ili <strong>SELL</strong>
+                za sljedeći trgovački dan. 
+                Rezultati služe isključivo za demonstraciju postupka strojnog učenja.
+            </p>
+
+            <div class="intro-tags" aria-label="Osnovne informacije">
+                <span>4 odabrane dionice</span>
+                <span>Bayesian Ridge, Random Forest i Gradient Boosting</span>
+                <span>HTML5 + Flask</span>
+            </div>
+
+            <form class="stock-form" method="get" action="/">
+                <label for="ticker">Odaberi dionicu</label>
+                <div class="form-row">
+                    <select id="ticker" name="ticker" required>
+                        {% for symbol, name in tickers.items() %}
+                        <option value="{{ symbol }}" {% if symbol == ticker %}selected{% endif %}>
+                            {{ symbol }} - {{ name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <label class="trend-form-label" for="trend_days">Razdoblje trenda</label>
+                    <select class="trend-select" id="trend_days" name="trend_days" aria-label="Razdoblje linearnog trenda">
+                        {% for days in [30, 60, 90] %}
+                        <option value="{{ days }}" {% if trend_days == days %}selected{% endif %}>{{ days }} dana</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Prikaži analizu</button>
+                </div>
+            </form>
+        </section>
+
+        {% if error %}
+
+        <section class="card alert" role="alert" aria-labelledby="error-title">
+            <h2 id="error-title">Analiza nije dostupna</h2>
+            <p>{{ error }}</p>
+            <p>Za pripremu modela potrebno je pokrenuti sljedeće naredbe u glavnoj mapi projekta:</p>
+            <pre><code>python download_data.py
+            python train.py
+            python app.py</code></pre>
+        </section>
+
+        {% elif result %}
+
+        <section id="rezultati" aria-labelledby="results-title" class="content-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow"> ANALIZA</p>
+                    <h2 id="results-title">Rezultati za {{ result.ticker }}</h2>
+                </div>
+                <p class="section-detail">Datum zadnjih podataka: <strong>{{ result.as_of }}</strong></p>
+            </div>
+
+            <div class="stats-grid">
+                <article class="card stat-card signal-{{ result.signal|lower }}">
+                    <h3>Predviđeni signal</h3>
+                    <p class="stat-value signal-value">{{ result.signal }}</p>
+                    <p class="stat-note">Za sljedeće zatvaranje trgovanja</p>
+                </article>
+
+                <article class="card stat-card">
+                    <h3>Zadnja cijena</h3>
+                    <p class="stat-value">${{ '%.2f'|format(result.last_close) }}</p>
+                    <p class="stat-note">{{ result.ticker }} - {{ result.name }}</p>
+                </article>
+
+                <article class="card stat-card">
+                    <h3>Bayesian Ridge</h3>
+                    <p class="stat-value">{{ '%+.2f'|format(result.bayesian_estimate) }}%</p>
+                    <p class="stat-note">Procijenjena promjena cijene</p>
+                </article>
+
+                <article class="card stat-card">
+                    <h3>Testna točnost modela</h3>
+                    <p class="stat-value">{{ '%.1f'|format(result.accuracy) }}%</p>
+                    <p class="stat-note">{{ result.test_count }} dana | Macro F1: {{ '%.3f'|format(result.macro_f1) }}</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="card confidence-section" aria-labelledby="confidence-title">
+            <div class="section-heading">
+                <div>
+                    <h2 id="confidence-title">Procijenjene vjerojatnosti</h2>
+                    <p class="muted">Odabrani model: <strong>{{ result.model }}</strong></p>
+                </div>
+                <div class="confidence-summary">
+                    <span>Za signal {{ result.signal }}</span>
+                    <strong>{{ '%.1f'|format(result.signal_confidence) }}%</strong>
+                </div>
+            </div>
+
+            <div class="probabilities">
+                {% for label in ['BUY', 'KEEP', 'SELL'] %}
+                <div class="probability">
+                    <div class="probability-heading">
+                        <span class="pill pill-{{ label|lower }}">{{ label }}</span>
+                        <strong>{{ '%.1f'|format(result.probabilities[label]) }}%</strong>
+                    </div>
+                    <div class="progress-track" role="img"
+                         aria-label="{{ label }}: {{ '%.1f'|format(result.probabilities[label]) }} posto">
+                        <div class="progress-fill fill-{{ label|lower }}"
+                             style="width: {{ '%.2f'|format(result.probabilities[label]) }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <p class="info-text">
+                Ovi postoci su procjene modela, nije jamstvo točnosti. Random Forest i Gradient Boosting koriste
+                <code>predict_proba()</code>, a Bayesian Ridge procjenjuje raspodjelu mogućih prinosa.
+                Signal određen osnovnom metodom ne mora imati najviši prikazani postotak.
+                Povijesna testna točnost prikazana je zasebno iznad.
+            </p>
+        </section>
+
+
+        <section class="content-section" id="linearni-trend" aria-labelledby="trend-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">LINEARNA REGRESIJA / DODATNA VIZUALIZACIJA</p>
+                    <h2 id="trend-title">Linearni trend i predikcija cijene</h2>
+                </div>
+            </div>
+
+            <figure class="card linear-chart-card">
+                <figcaption class="linear-figcaption">
+                    <p>Graf uključuje stvarne cijene, regresijski pravac i označenu prognozu za T+1.</p>
+                    <span class="secondary-label">Posljednjih {{ result.trend.window }} trgovačkih dana</span>
+                </figcaption>
+                <img src="{{ url_for('trend_plot', ticker=ticker, days=trend_days) }}"
+                     alt="{{ result.ticker }}: stvarne cijene zatvaranja, linearna regresijska linija i procjena sljedećeg trgovackog zatvaranja"
+                     class="linear-chart-image" loading="lazy">
+                <div class="linear-details">
+                    <div class="linear-equation">
+                        <span class="micro-label">Jednadžba linearne regresije</span>
+                        <strong>y = {{ '%+.4f'|format(result.trend.slope) }} · x {{ '%+.2f'|format(result.trend.intercept) }}</strong>
+                        <small>x je indeks trgovačkog dana (0 = prvi dan prikazanog razdoblja); y je cijena u USD.</small>
+                    </div>
+                    <div class="linear-metric">
+                        <span class="micro-label">Zadnja poznata cijena</span>
+                        <strong>${{ '%.2f'|format(result.trend.last_close) }}</strong>
+                    </div>
+                    <div class="linear-metric emphasis">
+                        <span class="micro-label">Linearni trend — predikcija T+1</span>
+                        <strong>${{ '%.2f'|format(result.trend.forecast) }}</strong>
+                        <small>{{ '%+.2f'|format(result.trend.change_pct) }}% u odnosu na zadnju cijenu</small>
+                    </div>
+                </div>
+                <p class="info-text trend-caution">
+                    Ovo je jednostavna <strong>procjena nastavka linearnog trenda cijene</strong>, a ne cijena koju predviđa
+                    automatski odabrani BUY/KEEP/SELL model. Ne koristi buduće cijene.
+                    R² na promatranom prozoru: {{ '%.3f'|format(result.trend.r2_in_sample) }}
+                    (opisuje prilagodbu povijesnim podacima, ne točnost buduće predikcije).
+                    T+1 označuje sljedeći trgovački dan, ne nužno sljedeća 24 sata.
+                </p>
+            </figure>
+        </section>
+
+
+        <section class="content-section" id="grafovi" aria-labelledby="charts-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">KRETANJE I RASPODJELA</p>
+                    <h2 id="charts-title">Grafovi tržišta</h2>
+                </div>
+            </div>
+
+            <div class="two-columns">
+                <figure class="card chart-card">
+                    <figcaption>
+                        <h3>Povijest cijene dionice</h3>
+                        <p>Posljednjih približno 150 trgovačkih dana</p>
+                    </figcaption>
+                    <img src="{{ url_for('plot', ticker=ticker, kind='close') }}"
+                         alt="Graf povijesne cijene zatvaranja za {{ result.ticker }}"
+                         loading="lazy">
+                </figure>
+
+                <figure class="card chart-card">
+                    <figcaption>
+                        <h3>Histogram dnevnih promjena</h3>
+                        <p>Pragovi za BUY i SELL: +/-{{ '%.2f'|format(result.threshold) }}%</p>
+                    </figcaption>
+                    <img src="{{ url_for('plot', ticker=ticker, kind='histogram') }}"
+                         alt="Histogram dnevnih postotnih promjena za {{ result.ticker }}"
+                         loading="lazy">
+                </figure>
+            </div>
+        </section>
+
+        <section class="content-section" id="evaluacija" aria-labelledby="evaluation-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">KVALITETA MODELA</p>
+                    <h2 id="evaluation-title">Kako je model ocijenjen?</h2>
+                </div>
+            </div>
+
+            <div class="two-columns">
+                <figure class="card chart-card">
+                    <figcaption>
+                        <h3>Matrica zabune</h3>
+                        <p>Predviđene i stvarne klase na kronološkom testnom razdoblju</p>
+                    </figcaption>
+                    <img src="{{ url_for('plot', ticker=ticker, kind='confusion') }}"
+                         alt="Matrica zabune za tri klase BUY, KEEP i SELL"
+                         loading="lazy">
+                </figure>
+
+                <article class="card metrics-card">
+                    <h3>TP, TN, FP i FN po klasi</h3>
+                    <p>Svaka klasa promatra se zasebno u odnosu na preostale dvije klase.</p>
+
+                    <div class="table-scroll">
+                        <table>
+                            <caption>Rezultati klasifikacije na testnom skupu</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Klasa</th>
+                                    <th scope="col">TP</th>
+                                    <th scope="col">TN</th>
+                                    <th scope="col">FP</th>
+                                    <th scope="col">FN</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for label, s in result.tp_table.items() %}
+                                <tr>
+                                    <th scope="row">{{ label }}</th>
+                                    <td>{{ s.TP }}</td>
+                                    <td>{{ s.TN }}</td>
+                                    <td>{{ s.FP }}</td>
+                                    <td>{{ s.FN }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="metrics-note">
+                        Odabrani model: <strong>{{ result.model }}</strong><br>
+                        Baseline (najcesca klasa): <strong>{{ '%.1f'|format(result.baseline_accuracy) }}%</strong>
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <p class="data-note">
+            Zadnje treniranje: {{ result.trained_utc }}.
+            Podaci su spremljeni lokalno i nisu burzovne kotacije u stvarnom vremenu.
+        </p>
+        {% endif %}
+
+    </main>
+
+    <footer class="site-footer" id="napomena">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <p class="footer-brand">Predikcija cijena dionica</p>
+                    <p>Završni projekt iz strojnog učenja · AI centar Lipik · 2026</p>
+                </div>
+                <div class="footer-disclaimer">
+                    <p><strong>Napomena o prikazanim podacima:</strong> Brojevi i grafovi imaju ilustrativnu i obrazovnu svrhu te služe prikazivanju stečenog znanja i načina rada modela.</p>
+                    <p>Prikaz nije stvarna investicijska preporuka ni pouzdana prognoza burze. Projekt ne kupuje niti prodaje dionice.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
 
 </body>
 </html>
