@@ -1,11 +1,12 @@
-"""Preuzimanje i ucitavanje dnevnih OHLCV burzovnih podataka."""
+"""Preuzimanje i ucitavanje dnevnih OHLCV podataka burze - OPEN, HIGH, LOW, CLOSE, VOLUME"""
+
 import pandas as pd
 from .config import DATA_DIR, TICKERS
 
 COLUMNS = ['Open', 'High', 'Low', 'Close', 'Volume']
 
 def load_cached(ticker: str, data_dir=DATA_DIR) -> pd.DataFrame:
-    """Ucitava ranije preuzete podatke, nije potreban internet"""
+    #Ucitava ranije preuzete podatke, nije potreban internet
     path = data_dir / f'{ticker}.csv'
     if not path.is_file():
         raise FileNotFoundError(f'Nema {path}. Pokrenuti python skriptu download_data.py')
@@ -14,7 +15,7 @@ def load_cached(ticker: str, data_dir=DATA_DIR) -> pd.DataFrame:
     return clean_history(df)
 
 def clean_history(df: pd.DataFrame) -> pd.DataFrame:
-    """Sredivanje podataka bez ukljucivanja buducih informacija."""
+    #Sredivanje podataka bez ukljucivanja buducih informacija
     missing = set(COLUMNS) - set(df.columns)
     if missing:
         raise ValueError(f'Nedostaju stupci: {sorted(missing)}')
@@ -28,7 +29,7 @@ def clean_history(df: pd.DataFrame) -> pd.DataFrame:
     return result
 
 def download_ticker(ticker: str, period='5y', data_dir=DATA_DIR) -> pd.DataFrame:
-    """Skida 1d podatke s Yahoo Finance preko yfinance i sprema za offline demo"""
+    #Skida 1d podatke s Yahoo Finance preko yfinance i sprema za offline demo
     if ticker not in TICKERS:
         raise ValueError(f'Dozvoljeni tickeri: {list(TICKERS)}')
     try:
