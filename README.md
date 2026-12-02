@@ -51,7 +51,7 @@ Testovi koriste iskljucivo umjetne podatke koji dokazuju da funkcije rade, nisu 
 
 ```text
 Predikcija_cijena_dionica/
-├── predikcija_cijena_dionica_analiza.ipynb  # objasnjeni Jupyter projekt
+├── PredikcijaCijenaDionica.ipynb            # objasnjeni Jupyter projekt (detaljna analiza)
 ├── download_data.py                         # skidanje podataka
 ├── train.py                                 # treniranje i evaluacija
 ├── app.py                                   # Flask lokalni web UI
@@ -64,3 +64,10 @@ Predikcija_cijena_dionica/
 ├── models/                                  # generira se: joblib (nije na GitHubu)
 └── results/                                 # generiraju se: metrike i grafovi
 ```
+**Reference**
+
+- https://ranaroussi.github.io/yfinance/reference/index.html
+- https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.BayesianRidge.html
+- https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+- https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html
+- Izvorne vjezbe s predavanja
