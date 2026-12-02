@@ -1,4 +1,5 @@
 **Zavrsni projekt: Strucnjak za umjetnu inteligenciju, AI centar Lipik**
+
 **Predikcija cijena dionica primjenom strojnog učenja (ML)**
 
 **Cilj:** Na temelju povijesnih dnevnih burzovnih podataka predvidjeti smjer promjene cijene do 
