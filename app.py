@@ -1,3 +1,5 @@
+"""Lokalni Flask UX/UI koji koristi vec istrenirane modele i spremljene CSV-ove."""
+
 import json
 from pathlib import Path
 from io import BytesIO
